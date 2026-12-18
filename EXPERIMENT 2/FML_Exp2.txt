@@ -1,0 +1,127 @@
+FML EXPERIMENT 2
+SIMPLE LINEAR REGRESSION FOR HOUSE PRICE PREDICTION
+Dataset: Kaggle - Indian Urban House Price Prediction
+Dataset page: https://www.kaggle.com/competitions/indian-urban-house-price-prediction/data
+
+AIM
+To implement Simple Linear Regression to predict house prices using the Super_Area_SqFt feature from a Kaggle dataset.
+
+DATASET FILES
+After downloading and extracting the Kaggle dataset, the folder should contain:
+- train.csv
+- test.csv
+- sample_submission.csv
+- metaData.csv
+
+The training file must contain these columns:
+- Super_Area_SqFt (input feature)
+- Price_INR_Lakhs (target)
+
+CODE: Save as exp2.py
+----------------------------------------
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_squared_error, r2_score
+
+# Load Kaggle dataset
+df = pd.read_csv("train.csv")
+
+# Select input and target columns
+X = df[["Super_Area_SqFt"]]
+y = df["Price_INR_Lakhs"]
+
+# Remove missing values
+data = pd.concat([X, y], axis=1).dropna()
+X = data[["Super_Area_SqFt"]]
+y = data["Price_INR_Lakhs"]
+
+# Split dataset into training and testing sets
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# Train Simple Linear Regression model
+model = LinearRegression()
+model.fit(X_train, y_train)
+
+# Predict house prices
+y_pred = model.predict(X_test)
+
+# Display model results
+print("Simple Linear Regression - House Price Prediction")
+print("Slope:", model.coef_[0])
+print("Intercept:", model.intercept_)
+print("Mean Squared Error:", mean_squared_error(y_test, y_pred))
+print("R2 Score:", r2_score(y_test, y_pred))
+
+# Plot actual data and regression line
+plt.scatter(X_test["Super_Area_SqFt"], y_test, label="Actual Prices")
+plt.plot(
+    X_test["Super_Area_SqFt"],
+    y_pred,
+    color="red",
+    label="Regression Line"
+)
+plt.xlabel("Super Area (Sq Ft)")
+plt.ylabel("Price (INR Lakhs)")
+plt.title("House Price Prediction - Simple Linear Regression")
+plt.legend()
+plt.tight_layout()
+plt.show()
+----------------------------------------
+
+PROCEDURE
+1. Download the dataset from the Kaggle link above. Sign in and accept the competition rules if Kaggle requires it.
+2. Extract the downloaded ZIP file.
+3. Confirm that train.csv contains Super_Area_SqFt and Price_INR_Lakhs.
+4. Save the code above as exp2.py.
+5. Install the required libraries using the commands below.
+6. Run the script from the directory containing train.csv, or use the working-directory instructions below.
+
+REQUIRED LIBRARIES
+pandas
+matplotlib
+scikit-learn
+
+WINDOWS: SETUP AND RUN
+1. Open the extracted dataset folder in File Explorer.
+2. In that folder, right-click an empty area and choose Open in Terminal (or open a terminal and navigate to the folder).
+3. Install dependencies:
+   py -m pip install pandas matplotlib scikit-learn
+4. If exp2.py is saved in the same folder as train.csv, run:
+   py exp2.py
+5. If exp2.py is saved in Downloads but train.csv is in the extracted dataset folder, first navigate to the dataset folder:
+   cd "$HOME\Downloads\exp2-house-price"
+   Then run:
+   py "$HOME\Downloads\exp2.py"
+
+MAC: SETUP AND RUN
+1. Open VS Code Terminal.
+2. Navigate to the extracted dataset folder. If it is in Downloads, run:
+   cd ~/Downloads/exp2-house-price
+3. Install dependencies:
+   python3 -m pip install pandas matplotlib scikit-learn
+4. If exp2.py is saved in Downloads and train.csv is in the dataset folder, run:
+   python3 ~/Downloads/exp2.py
+5. Alternatively, save/copy exp2.py into the dataset folder and run:
+   python3 exp2.py
+
+EXPECTED OUTPUT
+The terminal prints:
+- Slope
+- Intercept
+- Mean Squared Error
+- R2 Score
+
+A Matplotlib graph appears showing the test data points and the regression line.
+
+IMPORTANT NOTES
+- Run the script while the terminal's current directory is the folder containing train.csv. The script reads train.csv using a relative path.
+- Do not paste Python statements such as plt.xlabel() directly into the terminal. Put the full program in exp2.py and run the file.
+- If a file or column is not found, check the current directory and exact column names in train.csv.
+- This is Simple Linear Regression because it uses one input feature, Super_Area_SqFt, to predict Price_INR_Lakhs.
+
+RESULT
+Simple Linear Regression was implemented using the Kaggle house-price dataset to predict house prices from the super area feature.

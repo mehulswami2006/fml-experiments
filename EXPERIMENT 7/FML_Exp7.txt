@@ -1,0 +1,176 @@
+FML EXPERIMENT 7
+K-MEANS CLUSTERING FOR CUSTOMER SEGMENTATION
+
+============================================================
+AIM
+============================================================
+To implement K-Means clustering to segment customers based on Annual Income and
+Spending Score, and visualise the resulting clusters.
+
+============================================================
+KAGGLE DATASET
+============================================================
+Dataset: Mall Customer Segmentation Data
+Kaggle page: https://www.kaggle.com/datasets/vjchoudhary7/customer-segmentation-tutorial-in-python
+
+Download and extract Mall_Customers.csv from the above link.
+Expected columns in Mall_Customers.csv:
+    CustomerID
+    Genre
+    Age
+    Annual Income (k$)
+    Spending Score (1-100)
+
+The program uses Annual Income (k$) and Spending Score (1-100) as features.
+
+============================================================
+INSTALLATION COMMANDS
+============================================================
+
+MAC:
+    python3 -m pip install pandas matplotlib scikit-learn
+
+WINDOWS (PowerShell / VS Code Terminal):
+    py -m pip install pandas matplotlib scikit-learn
+
+If the Windows "py" command is not recognised, use:
+    python -m pip install pandas matplotlib scikit-learn
+
+============================================================
+RUN COMMANDS
+============================================================
+
+MAC — if exp7.py and Mall_Customers.csv are in the same folder:
+    python3 exp7.py
+
+MAC — if exp7.py is saved in Downloads and you are in the folder containing Mall_Customers.csv:
+    python3 ~/Downloads/exp7.py
+
+WINDOWS — if exp7.py and Mall_Customers.csv are in the same folder:
+    py exp7.py
+
+WINDOWS — if exp7.py is saved in Downloads and you are in the folder containing Mall_Customers.csv:
+    py "$env:USERPROFILE\Downloads\exp7.py"
+
+If Windows does not recognise "py", replace it with "python".
+
+============================================================
+PYTHON CODE (save as exp7.py)
+============================================================
+
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+
+# Find Mall_Customers.csv — place it directly in Downloads (no subfolder needed for Exp 7)
+possible_paths = [
+    "Mall_Customers.csv",
+    os.path.expanduser("~/Downloads/Mall_Customers.csv"),
+]
+file_path = next((p for p in possible_paths if os.path.isfile(p)), None)
+
+if file_path is None:
+    raise FileNotFoundError(
+        "Mall_Customers.csv not found. Place it in the same folder as exp7.py "
+        "or in the Downloads folder."
+    )
+
+df = pd.read_csv(file_path)
+df.columns = [c.strip() for c in df.columns]
+
+print("Dataset loaded:", file_path)
+print("Dataset shape:", df.shape)
+print("Columns:", df.columns.tolist())
+
+# Select features for clustering
+features = ["Annual Income (k$)", "Spending Score (1-100)"]
+missing = [c for c in features if c not in df.columns]
+
+if missing:
+    raise ValueError(
+        "Expected columns were not found: " + str(missing) +
+        ". Check the column names in Mall_Customers.csv."
+    )
+
+df_cluster = df[features].dropna()
+X = df_cluster.to_numpy()
+
+# Standardise features before clustering
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+# Elbow Method to find optimal number of clusters
+inertia_values = []
+k_range = range(1, 11)
+
+for k in k_range:
+    km = KMeans(n_clusters=k, random_state=42, n_init=10)
+    km.fit(X_scaled)
+    inertia_values.append(km.inertia_)
+
+# Plot the Elbow Curve
+plt.figure(figsize=(8, 5))
+plt.plot(list(k_range), inertia_values, marker="o")
+plt.title("Elbow Method — Optimal Number of Clusters")
+plt.xlabel("Number of Clusters (k)")
+plt.ylabel("Inertia (Within-cluster Sum of Squares)")
+plt.grid(True)
+plt.tight_layout()
+plt.show()
+
+# Apply K-Means with k=5 (optimal based on elbow curve)
+n_clusters = 5
+model = KMeans(n_clusters=n_clusters, random_state=42, n_init=10)
+clusters = model.fit_predict(X_scaled)
+centres = scaler.inverse_transform(model.cluster_centers_)
+
+# Display results
+print("\nK-Means Clustering Results")
+print("--------------------------")
+print("Number of clusters:", n_clusters)
+print("Cluster labels assigned:", clusters)
+print("\nCluster centres (Annual Income, Spending Score):")
+print(centres.round(2))
+print("\nInertia:", round(model.inertia_, 4))
+
+cluster_counts = pd.Series(clusters).value_counts().sort_index()
+print("\nNumber of customers in each cluster:")
+print(cluster_counts.to_string())
+
+# Scatter plot of clusters
+plt.figure(figsize=(9, 6))
+scatter = plt.scatter(X[:, 0], X[:, 1], c=clusters, cmap="viridis", s=80, alpha=0.8)
+plt.scatter(
+    centres[:, 0], centres[:, 1],
+    marker="X", s=250, color="red", label="Cluster Centres"
+)
+plt.xlabel("Annual Income (k$)")
+plt.ylabel("Spending Score (1-100)")
+plt.title("K-Means Customer Segmentation — 5 Clusters")
+plt.legend()
+plt.colorbar(scatter, label="Cluster")
+plt.tight_layout()
+plt.show()
+
+============================================================
+PROCEDURE
+============================================================
+1. Download the Mall Customer Segmentation dataset from the Kaggle link above.
+2. Extract the ZIP file. Locate Mall_Customers.csv inside.
+3. Save the Python code above as exp7.py.
+4. Place exp7.py and Mall_Customers.csv in the same folder.
+5. Install the required libraries using the command for your operating system.
+6. Open a terminal in the folder containing both files and run exp7.py.
+7. Observe the Elbow curve to confirm the optimal k value.
+8. Close the Elbow plot window to see the cluster scatter plot.
+9. Note the cluster labels, cluster centres, inertia, and customer count per cluster.
+
+============================================================
+RESULT
+============================================================
+K-Means clustering was applied to the Mall Customer dataset using Annual Income and
+Spending Score as features. Five distinct customer segments were identified and
+visualised. The Elbow Method confirmed five as the optimal number of clusters.
+The program displays cluster labels, cluster centres, inertia, and a colour-coded
+scatter plot of all customer segments.

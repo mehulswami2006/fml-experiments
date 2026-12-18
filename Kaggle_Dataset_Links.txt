@@ -1,0 +1,106 @@
+FML LAB EXPERIMENTS — KAGGLE DATASET LINKS
+==========================================
+Download each dataset from the Kaggle link given below.
+You will need a free Kaggle account (https://www.kaggle.com) to download datasets.
+For competition datasets (marked *COMPETITION*), you must also accept the competition
+rules on the Kaggle page before the Download button becomes active.
+
+----------------------------------------------------------
+EXPERIMENT 2 — Simple Linear Regression: House Price Prediction
+----------------------------------------------------------
+Dataset : Indian Urban House Price Prediction (*COMPETITION*)
+Link    : https://www.kaggle.com/competitions/indian-urban-house-price-prediction/data
+Folder  : exp2-house-price  (already renamed in your Downloads)
+File(s) : train.csv
+Notes   : Ensure train.csv contains Super_Area_SqFt and Price_INR_Lakhs columns.
+
+----------------------------------------------------------
+EXPERIMENT 3 — Multiple Linear Regression: Crop Yield Prediction
+----------------------------------------------------------
+Dataset : Crop Yield Prediction Challenge (*COMPETITION*)
+Link    : https://www.kaggle.com/competitions/crop-yield-prediction-challenge/data
+Folder  : exp3-crop-yield  (already renamed in your Downloads)
+File(s) : crop_yield_train.csv
+Notes   : Target column must be yield_tpha.
+
+----------------------------------------------------------
+EXPERIMENT 4 — Logistic Regression: Loan Default Prediction
+----------------------------------------------------------
+Dataset : City Bank Loan Default Prediction (*COMPETITION*)
+Link    : https://www.kaggle.com/competitions/city-bank-loan-default-prediction/data
+Folder  : exp4-loan-default  (already renamed in your Downloads)
+File(s) : credit_train.csv
+Notes   : The dataset's training CSV contains a 'default' target column with values 0 and 1.
+
+----------------------------------------------------------
+EXPERIMENT 5 — Naive Bayes: SMS Spam Detection
+----------------------------------------------------------
+Dataset : SMS Spam Collection Dataset
+Link    : https://www.kaggle.com/datasets/uciml/sms-spam-collection-dataset
+Folder  : (no folder — file is directly in Downloads)
+File(s) : spam.csv
+Notes   : The file contains v1 (label) and v2 (message) columns.
+
+----------------------------------------------------------
+EXPERIMENT 6 — PCA: Face Recognition
+----------------------------------------------------------
+Dataset : LFW Dataset (Labeled Faces in the Wild)
+Link    : https://www.kaggle.com/datasets/jessicali9530/lfw-dataset
+          OR
+          https://www.kaggle.com/datasets/atulanandjha/lfwpeople
+Folder  : exp6-lfw-faces  (already renamed in your Downloads)
+File(s) : exp6-lfw-faces/lfw-deepfunneled/lfw-deepfunneled/<person_name>/*.jpg
+Notes   : The code auto-searches for the lfw-deepfunneled subfolder inside exp6-lfw-faces.
+
+----------------------------------------------------------
+EXPERIMENT 7 — K-Means Clustering: Customer Segmentation
+----------------------------------------------------------
+Dataset : Mall Customer Segmentation Data
+Link    : https://www.kaggle.com/datasets/vjchoudhary7/customer-segmentation-tutorial-in-python
+Folder  : (no folder — file is directly in Downloads)
+File(s) : Mall_Customers.csv
+Notes   : Place Mall_Customers.csv directly in Downloads.
+          Required columns: Annual Income (k$) and Spending Score (1-100).
+
+----------------------------------------------------------
+EXPERIMENT 8 — k-Nearest Neighbour (k-NN): Disease Prediction from Symptoms
+----------------------------------------------------------
+Dataset : Disease Prediction Using Machine Learning
+Link    : https://www.kaggle.com/datasets/kaushil268/disease-prediction-using-machine-learning
+Folder  : exp8-disease-prediction  (already renamed in your Downloads)
+File(s) : Training.csv  (and Testing.csv — not required by the code)
+Notes   : The target column is prognosis. 132 binary symptom columns are used as features.
+          The code reads Training.csv automatically from the exp8-disease-prediction folder.
+
+----------------------------------------------------------
+EXPERIMENT 9 — Kernel Density Estimation (KDE): Handwritten Digit Recognition
+----------------------------------------------------------
+Dataset : Digit Recognizer — MNIST (*COMPETITION*)
+Link    : https://www.kaggle.com/competitions/digit-recognizer/data
+Folder  : exp9-digit-recognizer  (already renamed in your Downloads)
+File(s) : train.csv
+Notes   : Sign in, accept competition rules, download train.csv (~75 MB).
+          Do NOT confuse this train.csv with the one from Experiment 2.
+          The file contains a label column (digit 0–9) and pixel0–pixel783 columns.
+
+==========================================
+GENERAL INSTRUCTIONS
+==========================================
+1. Create a separate folder for each experiment (e.g., FML_Exp7, FML_Exp8, FML_Exp9).
+2. Place the downloaded CSV / image folder and the corresponding .py file in the same folder.
+3. Extract all downloaded ZIP files before running the experiment.
+4. Run the experiment from a terminal opened inside that folder.
+
+Mac (Terminal):
+    python3 -m pip install numpy pandas matplotlib scikit-learn pillow
+    python3 expN.py
+
+Windows (Command Prompt or PowerShell):
+    py -m pip install numpy pandas matplotlib scikit-learn pillow
+    py expN.py
+
+If py is not recognised on Windows, replace it with python.
+
+5. Each Kaggle dataset may have slightly different column names across versions.
+   If a KeyError or column-not-found error appears, open the CSV in Excel or a
+   text editor to check the actual column names, then update the code accordingly.

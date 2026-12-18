@@ -1,0 +1,230 @@
+EXPERIMENT 5: MULTIVARIATE NAIVE BAYES CLASSIFIER
+EMAIL/SMS SPAM DETECTION
+
+AIM
+To build a Multinomial Naive Bayes classifier that classifies messages as HAM (not spam) or SPAM, and evaluate its performance.
+
+DATASET
+Use the Kaggle SMS Spam Collection dataset. Download and extract it so that spam.csv is located in your Downloads folder:
+- macOS: ~/Downloads/spam.csv
+- Windows: %USERPROFILE%\Downloads\spam.csv
+
+The code also supports a file named SMSSpamCollection in the current working directory. The CSV is expected to contain either v1 and v2 columns, label and message columns, or Category and Message columns.
+
+SOFTWARE REQUIREMENTS
+- Python 3
+- pandas
+- matplotlib
+- scikit-learn
+
+INSTALLATION COMMANDS
+
+macOS (Terminal):
+python3 -m pip install pandas matplotlib scikit-learn
+
+Windows (Command Prompt or PowerShell):
+py -m pip install pandas matplotlib scikit-learn
+
+If the Windows py command is unavailable, try:
+python -m pip install pandas matplotlib scikit-learn
+
+
+PYTHON CODE
+Save the following code as exp5.py.
+
+# Experiment 5: Multivariate Naive Bayes Classifier
+# Email/SMS Spam Detection
+
+import os
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    classification_report
+)
+
+# Step 1: Load the dataset
+possible_paths = [
+    os.path.expanduser("~/Downloads/spam.csv"),
+    os.path.expanduser("~/Downloads/spam.csv"),
+    "spam.csv",
+    "SMSSpamCollection"
+]
+
+file_path = None
+
+for path in possible_paths:
+    if os.path.isfile(path):
+        file_path = path
+        break
+
+if file_path is None:
+    raise FileNotFoundError(
+        "Dataset not found. Place spam.csv in the Downloads folder "
+        "or update the file path in the code."
+    )
+
+# Step 2: Read the dataset
+if os.path.basename(file_path) == "SMSSpamCollection":
+    df = pd.read_csv(
+        file_path,
+        sep="\t",
+        header=None,
+        names=["label", "message"]
+    )
+else:
+    df = pd.read_csv(file_path, encoding="latin-1")
+
+# Step 3: Select and rename the required columns
+if "v1" in df.columns and "v2" in df.columns:
+    df = df.rename(columns={"v1": "label", "v2": "message"})
+elif "label" in df.columns and "message" in df.columns:
+    pass
+elif "Category" in df.columns and "Message" in df.columns:
+    df = df.rename(columns={"Category": "label", "Message": "message"})
+else:
+    raise ValueError(
+        "Could not identify the label and message columns. "
+        "Check the dataset column names."
+    )
+
+df = df[["label", "message"]].dropna()
+
+# Step 4: Convert labels into numerical values
+df["label"] = df["label"].astype(str).str.strip().str.lower()
+
+df = df[df["label"].isin(["ham", "spam"])].copy()
+df["label"] = df["label"].map({"ham": 0, "spam": 1})
+
+print("Dataset loaded successfully.")
+print("\nFirst five records:")
+print(df.head())
+
+print("\nClass distribution:")
+print(df["label"].value_counts().rename(index={0: "HAM", 1: "SPAM"}))
+
+# Step 5: Separate input and output
+X = df["message"].astype(str)
+y = df["label"]
+
+# Step 6: Split the dataset into training and testing sets
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+
+# Step 7: Convert text into numerical features
+vectorizer = CountVectorizer()
+X_train_vectorized = vectorizer.fit_transform(X_train)
+X_test_vectorized = vectorizer.transform(X_test)
+
+# Step 8: Train the Naive Bayes classifier
+model = MultinomialNB()
+model.fit(X_train_vectorized, y_train)
+
+# Step 9: Make predictions on test data
+y_pred = model.predict(X_test_vectorized)
+
+# Step 10: Evaluate the model
+print("\nModel Evaluation")
+print("----------------")
+
+accuracy = accuracy_score(y_test, y_pred)
+print("Accuracy:", round(accuracy * 100, 2), "%")
+
+print("\nConfusion Matrix:")
+print(confusion_matrix(y_test, y_pred))
+
+print("\nClassification Report:")
+print(
+    classification_report(
+        y_test,
+        y_pred,
+        labels=[0, 1],
+        target_names=["HAM", "SPAM"],
+        zero_division=0
+    )
+)
+
+df["label"].value_counts().reindex([0, 1]).plot(
+    kind="bar",
+    rot=0
+)
+
+plt.title("HAM and SPAM Message Distribution")
+plt.xlabel("Message Type")
+plt.ylabel("Number of Messages")
+plt.xticks([0, 1], ["HAM", "SPAM"])
+plt.tight_layout()
+plt.show()
+
+
+print("\n--- Test Your Own Message ---")
+
+while True:
+    user_message = input("Enter a message to check: ")
+
+    if not user_message.strip():
+        print("Please enter a valid message.")
+        continue
+
+    user_vector = vectorizer.transform([user_message])
+    prediction = model.predict(user_vector)[0]
+
+    if prediction == 1:
+        print("Result: SPAM")
+    else:
+        print("Result: HAM ")
+
+
+RUNNING THE PROGRAM
+
+macOS:
+1. Open Terminal.
+2. Save exp5.py in the Downloads folder.
+3. Ensure spam.csv is in the Downloads folder.
+4. Install the libraries:
+   python3 -m pip install pandas matplotlib scikit-learn
+5. Run:
+   python3 ~/Downloads/exp5.py
+
+Windows (Command Prompt):
+1. Save exp5.py in the Downloads folder.
+2. Ensure spam.csv is in the Downloads folder.
+3. Open Command Prompt.
+4. Install the libraries:
+   py -m pip install pandas matplotlib scikit-learn
+5. Run:
+   py "%USERPROFILE%\Downloads\exp5.py"
+
+Windows (PowerShell):
+1. Save exp5.py in the Downloads folder.
+2. Ensure spam.csv is in the Downloads folder.
+3. Open PowerShell.
+4. Install the libraries:
+   py -m pip install pandas matplotlib scikit-learn
+5. Run:
+   py "$env:USERPROFILE\Downloads\exp5.py"
+
+If py is not recognized on Windows, replace py with python in the installation and run commands.
+
+HOW TO USE
+- The program prints the first five dataset records, class distribution, accuracy, confusion matrix, and classification report.
+- It displays a bar chart of HAM and SPAM message counts.
+- Close the plot window to proceed to the user-input prompt.
+- Enter a message at the prompt to classify it as SPAM or HAM (Not Spam).
+- The input loop has no exit condition. Press Ctrl+C in the terminal to stop the program.
+
+EXPECTED RESULT
+The program trains a Multinomial Naive Bayes classifier, reports evaluation metrics, plots the message distribution, and accepts messages typed by the user for spam classification.
+
+NOTE
+The code above is preserved as supplied. The two first entries in possible_paths are identical, and the user-input section comes after plt.show(), so the graph window must be closed before the input prompt appears.

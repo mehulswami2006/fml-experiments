@@ -1,0 +1,227 @@
+FML EXPERIMENT 9
+KERNEL DENSITY ESTIMATION (KDE) FOR HANDWRITTEN DIGIT RECOGNITION
+
+============================================================
+AIM
+============================================================
+To implement Kernel Density Estimation (KDE) as a generative classifier to recognise
+handwritten digits from the MNIST dataset, and evaluate its performance using accuracy
+and sample predictions.
+
+============================================================
+KAGGLE DATASET
+============================================================
+Dataset: Digit Recognizer (MNIST)
+Kaggle page: https://www.kaggle.com/competitions/digit-recognizer/data
+
+Sign in to Kaggle, accept the competition rules, and download train.csv.
+Save train.csv in the same folder as exp9.py.
+
+Expected columns in train.csv:
+    label       — digit class (0 to 9)
+    pixel0 to pixel783 — 784 pixel intensity values per image (28 × 28)
+
+============================================================
+INSTALLATION COMMANDS
+============================================================
+
+MAC:
+    python3 -m pip install numpy pandas scikit-learn matplotlib
+
+WINDOWS (PowerShell / VS Code Terminal):
+    py -m pip install numpy pandas scikit-learn matplotlib
+
+If the Windows "py" command is not recognised, use:
+    python -m pip install numpy pandas scikit-learn matplotlib
+
+============================================================
+RUN COMMANDS
+============================================================
+
+MAC — if exp9.py and train.csv are in the same folder:
+    python3 exp9.py
+
+MAC — if exp9.py is saved in Downloads and you are in the folder containing train.csv:
+    python3 ~/Downloads/exp9.py
+
+WINDOWS — if exp9.py and train.csv are in the same folder:
+    py exp9.py
+
+WINDOWS — if exp9.py is saved in Downloads and you are in the folder containing train.csv:
+    py "$env:USERPROFILE\Downloads\exp9.py"
+
+If Windows does not recognise "py", replace it with "python".
+
+NOTE: This experiment takes longer than others because KDE trains one model per digit class.
+A subset of 700 images per digit (7 000 total) is used to keep execution time manageable
+on a student laptop. Do not close the terminal while it is running.
+
+============================================================
+PYTHON CODE (save as exp9.py)
+============================================================
+
+import os
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.neighbors import KernelDensity
+from sklearn.metrics import accuracy_score
+
+# Find train.csv in the current folder, exp9-digit-recognizer folder, or Downloads
+possible_paths = [
+    "train.csv",
+    os.path.expanduser("~/Downloads/exp9-digit-recognizer/train.csv"),
+    os.path.expanduser("~/Downloads/train.csv"),
+]
+
+file_path = next((p for p in possible_paths if os.path.isfile(p)), None)
+
+if file_path is None:
+    raise FileNotFoundError(
+        "train.csv not found. The file should be inside the exp9-digit-recognizer folder "
+        "in Downloads. Ensure you downloaded the Kaggle Digit Recognizer dataset."
+    )
+
+df = pd.read_csv(file_path)
+
+if "label" not in df.columns:
+    raise ValueError(
+        "Expected a 'label' column in train.csv. "
+        "Ensure you downloaded the Kaggle Digit Recognizer dataset."
+    )
+
+print("Dataset loaded:", file_path)
+print("Total rows in CSV:", len(df))
+print("Digit class distribution:\n", df["label"].value_counts().sort_index().to_string())
+
+# Use a sample of 700 images per digit (7 000 rows total) for faster execution
+sample_size = min(700, df["label"].value_counts().min())
+df = df.groupby("label").sample(n=sample_size, random_state=42).reset_index(drop=True)
+
+print("\nRows used after sampling:", len(df))
+
+# Prepare features and labels
+X = df.drop(columns=["label"]).to_numpy(dtype=np.float32) / 255.0
+y = df["label"].to_numpy()
+
+# Split into training and testing sets
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, random_state=42, stratify=y
+)
+
+# Standardise the pixel values
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+# Reduce dimensionality with PCA to speed up KDE training
+n_components = min(40, X_train.shape[0] - 1, X_train.shape[1])
+pca = PCA(n_components=n_components, random_state=42)
+X_train_pca = pca.fit_transform(X_train)
+X_test_pca = pca.transform(X_test)
+
+print("Original pixel features:", X.shape[1])
+print("Features after PCA:", n_components)
+
+# Train one KDE model per digit class
+classes = np.unique(y_train)
+kde_models = {}
+
+print("\nTraining KDE models...")
+for digit in classes:
+    class_data = X_train_pca[y_train == digit]
+    kde = KernelDensity(kernel="gaussian", bandwidth=3.0)
+    kde.fit(class_data)
+    kde_models[digit] = kde
+    print("  Trained KDE for digit:", digit)
+
+# Classify each test sample by choosing the class with the highest log-likelihood
+print("\nClassifying test samples...")
+scores = np.column_stack([
+    kde_models[digit].score_samples(X_test_pca)
+    for digit in classes
+])
+predictions = classes[np.argmax(scores, axis=1)]
+
+# Evaluate the model
+accuracy = accuracy_score(y_test, predictions)
+print("\nKDE Digit Recognition Results")
+print("------------------------------")
+print("Rows used for training:", len(X_train))
+print("Rows used for testing:", len(X_test))
+print("PCA components:", n_components)
+print("Accuracy:", round(accuracy * 100, 2), "%")
+print("\nActual digits (first 20):", y_test[:20].tolist())
+print("Predicted digits (first 20):", predictions[:20].tolist())
+
+# Display sample digit images with actual and predicted labels
+num_samples = min(10, len(X_test))
+plt.figure(figsize=(14, 3))
+for i in range(num_samples):
+    pixel_values = scaler.inverse_transform(pca.inverse_transform(X_test_pca[i].reshape(1, -1)))
+    plt.subplot(1, num_samples, i + 1)
+    plt.imshow(pixel_values.reshape(28, 28), cmap="gray")
+    plt.title(
+        "A:" + str(y_test[i]) + "\nP:" + str(predictions[i]),
+        fontsize=8,
+        color="green" if y_test[i] == predictions[i] else "red"
+    )
+    plt.axis("off")
+
+plt.suptitle("KDE Digit Recognition — Actual (A) vs Predicted (P)", fontsize=10)
+plt.tight_layout()
+plt.show()
+
+# Bar chart of per-digit accuracy
+digit_accuracies = []
+for digit in sorted(classes):
+    mask = y_test == digit
+    digit_acc = accuracy_score(y_test[mask], predictions[mask])
+    digit_accuracies.append(digit_acc)
+
+plt.figure(figsize=(9, 5))
+plt.bar(sorted(classes), digit_accuracies, color="steelblue")
+plt.title("KDE: Per-Digit Accuracy")
+plt.xlabel("Digit Class")
+plt.ylabel("Accuracy")
+plt.ylim(0, 1.05)
+plt.xticks(sorted(classes))
+plt.grid(axis="y")
+plt.tight_layout()
+plt.show()
+
+============================================================
+PROCEDURE
+============================================================
+1. Sign in to Kaggle and go to the Digit Recognizer competition page (link above).
+2. Accept the competition rules if prompted, then download train.csv.
+3. Save the Python code above as exp9.py.
+4. Place exp9.py and train.csv in the same folder.
+5. Install the required libraries using the command for your operating system.
+6. Open a terminal in the folder containing both files and run exp9.py.
+7. Wait for all 10 KDE models to finish training (progress is printed in the terminal).
+8. Observe the overall accuracy, actual and predicted digits printed in the terminal.
+9. Close each graph window to allow the next one to appear.
+10. Observe sample digit images with actual vs predicted labels, and the per-digit accuracy bar chart.
+
+IMPORTANT NOTES
+- train.csv is large (approximately 75 MB). Ensure a stable internet connection for download.
+- The code uses only 700 images per digit (7 000 rows total) to limit memory and execution time.
+  The full dataset contains 42 000 rows.
+- KDE is not the fastest classifier for image recognition. The goal of this experiment is to
+  understand the probabilistic density estimation approach, not to achieve the highest accuracy.
+- Do not confuse this train.csv with the train.csv used in Experiment 2 (House Price Prediction).
+  Keep each experiment in a separate folder.
+
+============================================================
+RESULT
+============================================================
+Kernel Density Estimation was implemented as a generative classifier for handwritten digit
+recognition. PCA first reduced the 784 pixel features to 40 principal components. Separate
+KDE models were fitted for each of the 10 digit classes (0–9). Test samples were classified
+by selecting the class with the highest log-likelihood score. The program reports overall
+accuracy, sample predictions, a visual grid of actual vs predicted digit images, and a
+per-digit accuracy bar chart.

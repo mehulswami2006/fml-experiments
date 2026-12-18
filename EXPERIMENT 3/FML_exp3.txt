@@ -1,0 +1,146 @@
+FML EXPERIMENT 3
+MULTIPLE LINEAR REGRESSION FOR CROP YIELD PREDICTION
+Dataset: Kaggle - Crop Yield Prediction Challenge
+Dataset page: https://www.kaggle.com/competitions/crop-yield-prediction-challenge
+
+AIM
+To implement Multiple Linear Regression to predict crop yield using numeric features from a Kaggle dataset.
+
+DATASET FILES
+The extracted dataset folder should contain:
+- crop_yield_train.csv
+- crop_yield_test.csv
+- sample_submission.csv
+
+The training file must contain the target column:
+- yield_tpha
+
+CODE: Save as exp3.py
+----------------------------------------
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_squared_error, r2_score
+
+# Load Kaggle dataset
+df = pd.read_csv("crop_yield_train.csv")
+
+# Target column
+target = "yield_tpha"
+
+if target not in df.columns:
+    raise ValueError(
+        "Expected target column 'yield_tpha'. "
+        "Check the dataset column names."
+    )
+
+# Select numeric features
+numeric = df.select_dtypes(include="number").copy()
+
+# Remove ID columns if present
+drop_cols = [
+    c for c in numeric.columns
+    if c.lower() in ("id", "index", "row_id", "field_id")
+]
+numeric = numeric.drop(columns=drop_cols, errors="ignore")
+
+# Remove rows with missing target values
+numeric = numeric.dropna(subset=[target])
+
+# Separate input features and target
+X = numeric.drop(columns=[target])
+X = X.fillna(X.median())
+y = numeric[target]
+
+if X.shape[1] < 2:
+    raise ValueError("At least two numeric predictor columns are required.")
+
+# Split dataset
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# Train Multiple Linear Regression model
+model = LinearRegression()
+model.fit(X_train, y_train)
+
+# Predict crop yield
+predictions = model.predict(X_test)
+
+# Display results
+print("Multiple Linear Regression - Crop Yield Prediction")
+print("Features used:", list(X.columns))
+print("Coefficients:", model.coef_)
+print("Intercept:", model.intercept_)
+print("Actual yield:", y_test.head(10).to_list())
+print("Predicted yield:", predictions[:10].round(3))
+print("Mean Squared Error:", mean_squared_error(y_test, predictions))
+print("R2 Score:", r2_score(y_test, predictions))
+
+# Plot actual vs predicted crop yield
+plt.scatter(y_test, predictions)
+plt.xlabel("Actual Crop Yield")
+plt.ylabel("Predicted Crop Yield")
+plt.title("Multiple Linear Regression - Crop Yield Prediction")
+
+# Reference line for comparison
+minimum = min(y_test.min(), predictions.min())
+maximum = max(y_test.max(), predictions.max())
+plt.plot([minimum, maximum], [minimum, maximum], "r--", label="Prediction")
+plt.legend()
+plt.tight_layout()
+plt.show()
+----------------------------------------
+
+PROCEDURE
+1. Download the dataset from the Kaggle link above. Sign in and accept competition rules if required.
+2. Extract the ZIP file.
+3. Confirm that crop_yield_train.csv contains the yield_tpha target column.
+4. Save the code above as exp3.py.
+5. Install the required libraries using the commands below.
+6. Run the script while the terminal's current directory is the folder containing crop_yield_train.csv.
+
+REQUIRED LIBRARIES
+pandas
+matplotlib
+scikit-learn
+
+WINDOWS: SETUP AND RUN
+1. Open the extracted dataset folder in File Explorer.
+2. Open a terminal in that folder.
+3. Install dependencies:
+   py -m pip install pandas matplotlib scikit-learn
+4. If exp3.py is in the same folder as crop_yield_train.csv, run:
+   py exp3.py
+5. If exp3.py is saved in Downloads but the CSV is in the extracted dataset folder, navigate to the dataset folder and run:
+   py "$HOME\\Downloads\\exp3.py"
+
+MAC: SETUP AND RUN
+1. Open VS Code Terminal.
+2. If the dataset folder is in Downloads, navigate to it:
+   cd ~/Downloads/exp3-crop-yield
+3. Install dependencies:
+   python3 -m pip install pandas matplotlib scikit-learn
+4. If exp3.py is saved in Downloads and the CSV is in the dataset folder, run:
+   python3 ~/Downloads/exp3.py
+5. Alternatively, save/copy exp3.py into the dataset folder and run:
+   python3 exp3.py
+
+EXPECTED OUTPUT
+The terminal prints:
+- Features used
+- Regression coefficients and intercept
+- Actual and predicted crop yields
+- Mean Squared Error (MSE)
+- R2 score
+
+A graph appears comparing actual crop yields with predicted crop yields. The dashed reference line is labelled "Prediction".
+
+IMPORTANT NOTES
+- The terminal's current directory must contain crop_yield_train.csv because the code reads it using a relative path.
+- Paste the complete Python program into exp3.py, not directly into Terminal.
+- If a file or column is not found, check the current directory and exact column names in the CSV.
+
+RESULT
+Multiple Linear Regression was implemented using the Kaggle crop-yield dataset to predict crop yield from multiple numeric features.

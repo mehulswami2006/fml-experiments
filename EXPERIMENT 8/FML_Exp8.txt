@@ -1,0 +1,215 @@
+FML EXPERIMENT 8
+k-NEAREST NEIGHBOUR (k-NN) FOR DISEASE PREDICTION FROM SYMPTOMS
+
+============================================================
+AIM
+============================================================
+To implement a k-Nearest Neighbour (k-NN) classifier to predict diseases based on
+symptom features, and evaluate its performance using accuracy, confusion matrix,
+and classification report.
+
+============================================================
+KAGGLE DATASET
+============================================================
+Dataset: Disease Prediction Using Machine Learning
+Kaggle page: https://www.kaggle.com/datasets/kaushil268/disease-prediction-using-machine-learning
+
+Dataset: Disease Prediction Using Machine Learning
+Kaggle page: https://www.kaggle.com/datasets/kaushil268/disease-prediction-using-machine-learning
+
+Download and extract the dataset from the above link.
+Folder after extraction: exp8-disease-prediction  (already renamed)
+Files inside: Training.csv  and  Testing.csv
+
+The code reads Training.csv. The last column is prognosis (the disease name).
+The code automatically detects the target column.
+
+Note: The actual downloaded file is named Training.csv (not dataset.csv).
+      The code searches for both names automatically.
+
+============================================================
+INSTALLATION COMMANDS
+============================================================
+
+MAC:
+    python3 -m pip install pandas scikit-learn matplotlib
+
+WINDOWS (PowerShell / VS Code Terminal):
+    py -m pip install pandas scikit-learn matplotlib
+
+If the Windows "py" command is not recognised, use:
+    python -m pip install pandas scikit-learn matplotlib
+
+============================================================
+RUN COMMANDS
+============================================================
+
+MAC — if exp8.py and dataset.csv are in the same folder:
+    python3 exp8.py
+
+MAC — if exp8.py is saved in Downloads and you are in the folder containing dataset.csv:
+    python3 ~/Downloads/exp8.py
+
+WINDOWS — if exp8.py and dataset.csv are in the same folder:
+    py exp8.py
+
+WINDOWS — if exp8.py is saved in Downloads and you are in the folder containing dataset.csv:
+    py "$env:USERPROFILE\Downloads\exp8.py"
+
+If Windows does not recognise "py", replace it with "python".
+
+============================================================
+PYTHON CODE (save as exp8.py)
+============================================================
+
+import os
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    classification_report,
+    ConfusionMatrixDisplay
+)
+
+# Find the dataset CSV in the current folder or Downloads (Training.csv or dataset.csv)
+possible_paths = [
+    "Training.csv",
+    "dataset.csv",
+    os.path.expanduser("~/Downloads/exp8-disease-prediction/Training.csv"),
+    os.path.expanduser("~/Downloads/exp8-disease-prediction/dataset.csv"),
+    os.path.expanduser("~/Downloads/Training.csv"),
+    os.path.expanduser("~/Downloads/dataset.csv"),
+]
+
+file_path = next((p for p in possible_paths if os.path.isfile(p)), None)
+
+if file_path is None:
+    raise FileNotFoundError(
+        "Training.csv (or dataset.csv) not found. Place it in the same folder as exp8.py "
+        "or ensure the exp8-disease-prediction folder is in Downloads."
+    )
+
+df = pd.read_csv(file_path)
+df.columns = [c.strip() for c in df.columns]
+
+print("Dataset loaded:", file_path)
+print("Dataset shape:", df.shape)
+
+# Automatically detect the target (disease) column
+target_candidates = ["Disease", "disease", "prognosis", "Prognosis", "target", "Target"]
+target = next((c for c in target_candidates if c in df.columns), None)
+
+if target is None:
+    raise ValueError(
+        "Could not identify the target column. Detected columns: " +
+        str(df.columns.tolist()) +
+        "\nAdd the correct target column name to target_candidates in the code."
+    )
+
+print("Target column detected:", target)
+print("Number of disease classes:", df[target].nunique())
+
+# Prepare features and labels
+X = df.drop(columns=[target]).copy()
+X = X.dropna(axis=1, how="all")
+X = X.loc[:, ~X.columns.str.startswith("Unnamed")]
+y = df[target].astype(str).str.strip()
+
+# Convert any text/categorical columns to numeric dummies
+X = pd.get_dummies(X, dummy_na=True)
+X = X.replace([float("inf"), float("-inf")], float("nan"))
+
+print("Total records:", len(df))
+print("Features after encoding:", X.shape[1])
+
+# Split dataset into training and testing sets
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# Build k-NN pipeline with imputer and scaler
+model = make_pipeline(
+    SimpleImputer(strategy="most_frequent"),
+    StandardScaler(),
+    KNeighborsClassifier(n_neighbors=5)
+)
+
+# Train the model
+model.fit(X_train, y_train)
+
+# Make predictions
+predictions = model.predict(X_test)
+
+# Evaluate the model
+print("\nk-NN Disease Prediction Results")
+print("--------------------------------")
+print("Number of training records:", len(X_train))
+print("Number of testing records:", len(X_test))
+print("k (neighbours):", 5)
+print("\nAccuracy:", round(accuracy_score(y_test, predictions) * 100, 2), "%")
+
+print("\nConfusion Matrix:")
+print(confusion_matrix(y_test, predictions))
+
+print("\nClassification Report:")
+print(classification_report(y_test, predictions, zero_division=0))
+
+print("\nActual diseases (first 10):", y_test.iloc[:10].tolist())
+print("Predicted diseases (first 10):", predictions[:10].tolist())
+
+# Plot accuracy bar chart across k values
+k_values = list(range(1, 16))
+accuracies = []
+
+for k in k_values:
+    km = make_pipeline(
+        SimpleImputer(strategy="most_frequent"),
+        StandardScaler(),
+        KNeighborsClassifier(n_neighbors=k)
+    )
+    km.fit(X_train, y_train)
+    acc = accuracy_score(y_test, km.predict(X_test))
+    accuracies.append(acc)
+
+plt.figure(figsize=(9, 5))
+plt.plot(k_values, accuracies, marker="o", color="steelblue")
+plt.title("k-NN: Accuracy vs Number of Neighbours")
+plt.xlabel("k (Number of Neighbours)")
+plt.ylabel("Accuracy")
+plt.xticks(k_values)
+plt.grid(True)
+plt.tight_layout()
+plt.show()
+
+============================================================
+PROCEDURE
+============================================================
+1. Download the Disease Prediction Using Machine Learning dataset from the Kaggle link above.
+2. The extracted folder is already renamed to exp8-disease-prediction in your Downloads folder.
+3. Inside it you will find Training.csv and Testing.csv. The code reads Training.csv automatically.
+4. Save the Python code above as exp8.py.
+5. You can place exp8.py anywhere — the code auto-searches exp8-disease-prediction in Downloads.
+6. Install the required libraries using the command for your operating system.
+7. Open a terminal and run exp8.py.
+8. Observe the number of records, features, and detected target column (prognosis).
+9. Note the accuracy, confusion matrix, and classification report printed in the terminal.
+10. Observe the graph showing accuracy for different values of k.
+
+NOTE
+This program is a classroom machine-learning exercise, not a medical diagnosis tool.
+The predicted disease names are based solely on the patterns learned from the training
+dataset and should not be used for any medical decision.
+
+============================================================
+RESULT
+============================================================
+A k-Nearest Neighbour classifier was trained on the disease symptom dataset. The model
+classifies diseases based on 132 binary symptom features. The program reports accuracy,
+confusion matrix, and classification metrics. A graph showing accuracy versus the number
+of neighbours (k) is displayed to help select the best k value.

@@ -1,0 +1,196 @@
+FML EXPERIMENT 4
+LOGISTIC REGRESSION FOR LOAN STATUS PREDICTION
+
+============================================================
+AIM
+============================================================
+To build a Logistic Regression model to predict loan status using a loan dataset and evaluate its performance.
+
+============================================================
+DATASET FILES
+============================================================
+The extracted dataset folder should contain:
+    credit_train.csv
+    credit_test.csv
+
+This program trains and evaluates the model using credit_train.csv.
+The separate credit_test.csv is not used in this experiment version because it may not contain the known target labels needed for evaluation.
+
+============================================================
+INSTALLATION COMMANDS
+============================================================
+
+MAC:
+    python3 -m pip install pandas scikit-learn
+
+WINDOWS (PowerShell / VS Code Terminal):
+    py -m pip install pandas scikit-learn
+
+If the Windows "py" command is not recognized, use:
+    python -m pip install pandas scikit-learn
+
+============================================================
+RUN COMMANDS
+============================================================
+
+MAC — if exp4.py is saved in Downloads:
+    python3 ~/Downloads/exp4.py
+
+MAC — if Terminal is already in the folder containing exp4.py:
+    python3 exp4.py
+
+WINDOWS — if exp4.py is saved in Downloads:
+    py "$env:USERPROFILE\\Downloads\\exp4.py"
+
+WINDOWS — if the terminal is already in the folder containing exp4.py:
+    py exp4.py
+
+If Windows does not recognize "py", replace it with "python".
+
+============================================================
+PYTHON CODE (save as exp4.py)
+============================================================
+
+import os
+import pandas as pd
+
+from sklearn.model_selection import train_test_split
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler, LabelEncoder
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+
+# Find credit_train.csv in common Downloads locations or the current folder.
+possible_paths = [
+    os.path.expanduser("~/Downloads/exp4-loan-default/credit_train.csv"),
+    os.path.expanduser("~/Downloads/credit_train.csv"),
+    os.path.join(os.getcwd(), "credit_train.csv"),
+    "credit_train.csv",
+]
+
+train_file = next((path for path in possible_paths if os.path.isfile(path)), None)
+
+if train_file is None:
+    raise FileNotFoundError(
+        "Cannot find credit_train.csv. Put it in Downloads/exp4-loan-default, "
+        "in Downloads, or in the current working folder. You can also add "
+        "its full path to possible_paths."
+    )
+
+df = pd.read_csv(train_file)
+df.columns = df.columns.str.strip()
+
+print("Dataset loaded:", train_file)
+print("Dataset shape:", df.shape)
+print("Columns:", df.columns.tolist())
+
+# Identify the target column in common loan-status dataset formats.
+target_candidates = [
+    "Loan Status", "Loan_Status", "loan_status",
+    "LoanStatus", "Default", "default", "Loan Default",
+    "loan_default", "Loan Default Status"
+]
+target = next((col for col in target_candidates if col in df.columns), None)
+
+if target is None:
+    raise ValueError(
+        "Could not identify the target column. Check the printed column names "
+        "and add the correct target name to target_candidates."
+    )
+
+# Remove records without a known target.
+df = df.dropna(subset=[target]).copy()
+
+# Remove common identifier columns if present.
+id_candidates = [
+    "Loan ID", "Customer ID", "Loan_ID", "Customer_ID",
+    "ID", "id", "loan_id", "customer_id"
+]
+drop_ids = [col for col in id_candidates if col in df.columns and col != target]
+df = df.drop(columns=drop_ids)
+
+# Encode target labels as numeric classes.
+y_raw = df[target].astype(str).str.strip()
+label_encoder = LabelEncoder()
+y = label_encoder.fit_transform(y_raw)
+
+if len(label_encoder.classes_) < 2:
+    raise ValueError("The target column must contain at least two classes.")
+
+X = df.drop(columns=[target])
+X = X.dropna(axis=1, how="all")
+
+# Separate numerical and categorical features.
+numeric_features = X.select_dtypes(include=["number"]).columns.tolist()
+categorical_features = X.select_dtypes(exclude=["number"]).columns.tolist()
+
+numeric_pipeline = Pipeline(steps=[
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", StandardScaler()),
+])
+
+categorical_pipeline = Pipeline(steps=[
+    ("imputer", SimpleImputer(strategy="most_frequent")),
+    ("encoder", OneHotEncoder(handle_unknown="ignore")),
+])
+
+preprocessor = ColumnTransformer(transformers=[
+    ("num", numeric_pipeline, numeric_features),
+    ("cat", categorical_pipeline, categorical_features),
+])
+
+model = Pipeline(steps=[
+    ("preprocessor", preprocessor),
+    ("classifier", LogisticRegression(max_iter=1000, class_weight="balanced")),
+])
+
+# Split labelled data into training and testing subsets.
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+
+# Train the Logistic Regression model and make predictions.
+model.fit(X_train, y_train)
+y_pred = model.predict(X_test)
+
+# Evaluate the model.
+print("\\nTarget column:", target)
+print("Target classes:", list(label_encoder.classes_))
+print("Training records:", len(X_train))
+print("Testing records:", len(X_test))
+print("\\nAccuracy:", round(accuracy_score(y_test, y_pred), 4))
+
+print("\\nConfusion Matrix:")
+print(confusion_matrix(y_test, y_pred))
+
+print("\\nClassification Report:")
+print(classification_report(
+    y_test,
+    y_pred,
+    labels=list(range(len(label_encoder.classes_))),
+    target_names=[str(c) for c in label_encoder.classes_],
+    zero_division=0
+))
+
+print("Experiment 4 completed successfully.")
+
+============================================================
+PROCEDURE
+============================================================
+1. Download and extract the dataset.
+2. Ensure credit_train.csv is available in Downloads/exp4-loan-default, Downloads, or the current working folder.
+3. Save the Python code above as exp4.py.
+4. Install pandas and scikit-learn using the command for your operating system.
+5. Run exp4.py using the appropriate command.
+6. Observe the target column, training/testing record counts, accuracy, confusion matrix, and classification report.
+
+============================================================
+RESULT
+============================================================
+The Logistic Regression model is trained on the loan-status dataset and evaluated using a held-out 20% split. The program reports accuracy, confusion matrix, precision, recall, and F1-score.

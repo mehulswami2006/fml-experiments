@@ -1,0 +1,11 @@
+.DS_Store
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+venv/
+.venv/
+.env
+EXPERIMENT 9/exp9-digit-recognizer/train.csv
+EXPERIMENT 9/exp9-digit-recognizer/test.csv
+EXPERIMENT 4/exp4-loan-default/credit_train.csv
+Experiment 6/exp6-lfw-faces/
